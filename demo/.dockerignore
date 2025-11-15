@@ -1,0 +1,50 @@
+# Git
+.git
+.gitignore
+
+# Crystal
+lib/
+.crystal/
+*.dwarf
+
+# Database
+db/*.db
+db/*.db-*
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Documentation
+README.md
+QUICKSTART.md
+*.md
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Backups
+backups/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Development
+.env
+.env.*
+!.env.example

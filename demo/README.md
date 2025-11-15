@@ -12,8 +12,30 @@ A complete, production-ready demo application showcasing web push notifications 
 - 🧪 **Test Notifications** - Easy testing functionality
 - 🎛️ **Admin Dashboard** - Manage and send notifications
 - 🌐 **ngrok Ready** - Works seamlessly with ngrok for HTTPS testing
+- 🐳 **Docker Support** - One-command deployment with Docker Compose
 
 ## Quick Start
+
+### Option 1: Docker (Recommended)
+
+**Fastest way to get started!**
+
+```bash
+# Navigate to demo directory
+cd demo
+
+# Start everything (app + ngrok for HTTPS)
+./docker-run.sh start
+
+# Or use docker-compose directly
+docker-compose up -d
+```
+
+That's it! Your app is running with HTTPS at the ngrok URL shown in the logs.
+
+👉 **See [DOCKER.md](DOCKER.md) for complete Docker documentation**
+
+### Option 2: Native Crystal
 
 ### Prerequisites
 

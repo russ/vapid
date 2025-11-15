@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # Main VAPID demo application
+  vapid-demo:
+    build:
+      context: ..
+      dockerfile: demo/Dockerfile
+    container_name: vapid-demo
+    ports:
+      - "3000:3000"
+    volumes:
+      # Persist database and VAPID keys
+      - vapid-data:/app/db
+      # Mount public files for development (optional - comment out for production)
+      - ./public:/app/public:ro
+    environment:
+      # Application settings
+      - KEMAL_ENV=production
+      - PORT=3000
+      # Database settings
+      - DATABASE_PATH=/app/db/vapid_demo.db
+      - VAPID_KEYS_PATH=/app/db/vapid_keys.pem
+      # Logging
+      - LOG_LEVEL=info
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - vapid-network
+
+  # Optional: ngrok for HTTPS tunneling (great for development/testing)
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: vapid-ngrok
+    command: http vapid-demo:3000
+    ports:
+      - "4040:4040"  # ngrok web interface
+    environment:
+      # Optional: Add your ngrok auth token for custom domains
+      # - NGROK_AUTHTOKEN=your_auth_token_here
+    depends_on:
+      - vapid-demo
+    networks:
+      - vapid-network
+    restart: unless-stopped
+
+  # Optional: Database backup service
+  backup:
+    image: alpine:3.19
+    container_name: vapid-backup
+    volumes:
+      - vapid-data:/data:ro
+      - ./backups:/backups
+    environment:
+      - BACKUP_INTERVAL=86400  # Daily backups (in seconds)
+    command: >
+      sh -c "
+        while true; do
+          echo 'Creating backup...'
+          timestamp=$$(date +%Y%m%d_%H%M%S)
+          cp /data/vapid_demo.db /backups/vapid_demo_$$timestamp.db 2>/dev/null || true
+          # Keep only last 7 backups
+          cd /backups && ls -t | tail -n +8 | xargs rm -f 2>/dev/null || true
+          echo 'Backup complete. Next backup in 24 hours.'
+          sleep $$BACKUP_INTERVAL
+        done
+      "
+    depends_on:
+      - vapid-demo
+    networks:
+      - vapid-network
+    restart: unless-stopped
+    profiles:
+      - backup  # Only run when explicitly enabled
+
+volumes:
+  vapid-data:
+    driver: local
+    name: vapid-demo-data
+
+networks:
+  vapid-network:
+    driver: bridge
+    name: vapid-network

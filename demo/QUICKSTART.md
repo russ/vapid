@@ -4,11 +4,60 @@ Get up and running with the VAPID push notifications demo in 5 minutes!
 
 ## Prerequisites
 
+**Option 1 - Docker (Easiest):**
+- Docker and Docker Compose installed
+- Modern web browser
+
+**Option 2 - Native:**
 - Crystal 1.16.3+ installed
 - Modern web browser (Chrome, Firefox, Safari 16+, or Edge)
 - ngrok (optional but recommended for HTTPS)
 
-## Step-by-Step Setup
+## Quick Start with Docker (Recommended)
+
+### 1. Start Everything
+
+```bash
+cd demo
+./docker-run.sh start
+```
+
+That's it! The script will:
+- ✅ Build the Docker container
+- ✅ Start the application on port 3000
+- ✅ Start ngrok for HTTPS access
+- ✅ Display the HTTPS URL
+
+### 2. Open Your Browser
+
+Visit the HTTPS URL shown in the output (e.g., `https://abc123.ngrok.io`)
+
+### 3. Subscribe and Test
+
+1. Enter a user ID
+2. Click "Enable Push Notifications"
+3. Grant permission
+4. Click "Send Test Notification"
+
+**Done!** 🎉
+
+### Docker Commands
+
+```bash
+./docker-run.sh start    # Start everything
+./docker-run.sh stop     # Stop containers
+./docker-run.sh logs     # View logs
+./docker-run.sh status   # Check status
+./docker-run.sh backup   # Backup database
+```
+
+See [DOCKER.md](DOCKER.md) for more Docker commands.
+
+---
+
+## Native Installation (Without Docker)
+
+### Step-by-Step Setup
 
 ### 1. Navigate to Demo Directory
 
