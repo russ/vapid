@@ -1,0 +1,23 @@
+name: vapid
+version: 0.1.0
+
+authors:
+  - Russ Smith <russ@bashme.org>
+
+description: |
+  VAPID (Voluntary Application Server Identification) client library for Crystal.
+  Generates ES256 keypairs, creates JWT tokens, and sends authenticated web push notifications.
+
+crystal: '>= 1.16.3'
+
+license: MIT
+
+dependencies:
+  jwt:
+    github: crystal-community/jwt
+    version: ~> 1.6.0
+
+development_dependencies:
+  webmock:
+    github: manastech/webmock.cr
+    version: ~> 0.14.0
