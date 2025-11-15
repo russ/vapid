@@ -149,14 +149,17 @@ module Vapid
       headers : HTTP::Headers,
       payload : String?
     ) : HTTP::Client::Response
-      response = HTTP::Client.post(
-        url: uri.to_s,
+      # Create HTTP client with configured timeouts
+      client = HTTP::Client.new(uri)
+      client.connect_timeout = @timeout
+      client.read_timeout = @timeout
+
+      # Make the POST request
+      response = client.post(
+        path: uri.path.presence || "/",
         headers: headers,
         body: payload
-      ) do |client|
-        client.connect_timeout = @timeout
-        client.read_timeout = @timeout
-      end
+      )
 
       # Check for error responses
       unless response.success?
@@ -174,6 +177,8 @@ module Vapid
       raise ex
     rescue ex
       raise PushError.new("Unexpected error: #{ex.message}")
+    ensure
+      client.try &.close
     end
 
     private def validate_urgency!(urgency : String)

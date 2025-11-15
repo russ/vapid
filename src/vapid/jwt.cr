@@ -74,8 +74,8 @@ module Vapid
 
     # Decodes and verifies a VAPID JWT token (for testing/validation)
     #
-    # Returns the decoded payload as a Hash
-    def decode(token : String, public_key : KeyPair) : Hash(String, JSON::Any)
+    # Returns the decoded payload as JSON::Any
+    def decode(token : String, public_key : KeyPair) : JSON::Any
       # The JWT library expects the public key in PEM format
       payload, _header = ::JWT.decode(token, public_key.private_key_pem, ::JWT::Algorithm::ES256)
       payload

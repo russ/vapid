@@ -33,10 +33,19 @@ module Vapid
     # key_pair = Vapid::KeyPair.generate
     # ```
     def self.generate : KeyPair
-      ec_key = OpenSSL::PKey::EC.generate("prime256v1")
-      new(ec_key)
-    rescue ex : OpenSSL::Error
-      raise CryptoError.new("Failed to generate key pair: #{ex.message}")
+      # Try different curve names that OpenSSL might recognize for P-256
+      curve_names = ["secp256r1", "prime256v1", "P-256"]
+
+      curve_names.each do |curve_name|
+        begin
+          ec_key = OpenSSL::PKey::EC.generate(curve_name)
+          return new(ec_key)
+        rescue
+          # Try next curve name
+        end
+      end
+
+      raise CryptoError.new("Failed to generate P-256 key pair. None of the curve names worked: #{curve_names.join(", ")}")
     end
 
     # Loads a KeyPair from a PEM-encoded private key string
@@ -54,7 +63,8 @@ module Vapid
 
     # Loads a KeyPair from a DER-encoded private key
     def self.from_der(der : Bytes) : KeyPair
-      ec_key = OpenSSL::PKey::EC.new(der, is_private: true)
+      # Convert DER bytes to string and load
+      ec_key = OpenSSL::PKey::EC.new(String.new(der))
       new(ec_key)
     rescue ex : OpenSSL::Error
       raise CryptoError.new("Failed to load key from DER: #{ex.message}")
@@ -74,7 +84,7 @@ module Vapid
 
     # Returns the private key in DER format
     def private_key_der : Bytes
-      @ec_key.to_der
+      @ec_key.to_der.to_slice
     rescue ex : OpenSSL::Error
       raise CryptoError.new("Failed to export private key as DER: #{ex.message}")
     end
