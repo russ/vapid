@@ -7,7 +7,7 @@ Complete Docker configuration for running the VAPID push notifications demo in c
 ### 1. Start Everything (with ngrok for HTTPS)
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 This will start:
@@ -36,7 +36,7 @@ https://your-random-id.ngrok.io
 ### 4. Stop Everything
 
 ```bash
-docker-compose down
+docker compose down
 ```
 
 ## Detailed Usage
@@ -45,19 +45,19 @@ docker-compose down
 
 ```bash
 # Build the image
-docker-compose build
+docker compose build
 
 # Start in foreground (see logs)
-docker-compose up
+docker compose up
 
 # Start in background (detached)
-docker-compose up -d
+docker compose up -d
 
 # View logs
-docker-compose logs -f
+docker compose logs -f
 
 # View logs for specific service
-docker-compose logs -f vapid-demo
+docker compose logs -f vapid-demo
 ```
 
 ### Run Without ngrok
@@ -65,7 +65,7 @@ docker-compose logs -f vapid-demo
 If you already have HTTPS set up or just want to test locally:
 
 ```bash
-docker-compose up vapid-demo
+docker compose up vapid-demo
 ```
 
 Access at: `http://localhost:3000`
@@ -75,7 +75,7 @@ Access at: `http://localhost:3000`
 Enable the backup service:
 
 ```bash
-docker-compose --profile backup up -d
+docker compose --profile backup up -d
 ```
 
 Backups will be created in `./backups/` directory daily.
@@ -112,7 +112,7 @@ For custom domains and persistent URLs:
    ```
 3. Restart:
    ```bash
-   docker-compose up -d ngrok
+   docker compose up -d ngrok
    ```
 
 ## Docker Services
@@ -173,7 +173,7 @@ docker run --rm \
 
 ```bash
 # Stop the application
-docker-compose stop vapid-demo
+docker compose stop vapid-demo
 
 # Restore database
 docker run --rm \
@@ -182,7 +182,7 @@ docker run --rm \
   alpine cp /backup/backup.db /data/vapid_demo.db
 
 # Restart application
-docker-compose start vapid-demo
+docker compose start vapid-demo
 ```
 
 ### Clean Up Volumes
@@ -205,7 +205,7 @@ Services can communicate using their service names:
 
 ### Expose to Host Network
 
-Modify `docker-compose.yml`:
+Modify `docker compose.yml`:
 ```yaml
 services:
   vapid-demo:
@@ -218,20 +218,20 @@ services:
 ### Build Production Image
 
 ```bash
-docker-compose build --no-cache
+docker compose build --no-cache
 ```
 
 ### Run in Production Mode
 
 ```bash
 # Use production compose file
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+docker compose -f docker compose.yml -f docker compose.prod.yml up -d
 ```
 
 ### Enable Automatic Backups
 
 ```bash
-docker-compose --profile backup up -d
+docker compose --profile backup up -d
 ```
 
 ### Monitor Health
@@ -246,7 +246,7 @@ docker inspect vapid-demo | jq '.[0].State.Health'
 
 ### Resource Limits
 
-Add to `docker-compose.yml`:
+Add to `docker compose.yml`:
 ```yaml
 services:
   vapid-demo:
@@ -266,20 +266,20 @@ services:
 
 ```bash
 # Check logs
-docker-compose logs vapid-demo
+docker compose logs vapid-demo
 
 # Check if port is in use
 lsof -i :3000
 
 # Restart service
-docker-compose restart vapid-demo
+docker compose restart vapid-demo
 ```
 
 ### Database Locked Error
 
 ```bash
 # Stop all services
-docker-compose down
+docker compose down
 
 # Remove lock files
 docker run --rm \
@@ -287,17 +287,17 @@ docker run --rm \
   alpine rm -f /data/*.db-shm /data/*.db-wal
 
 # Restart
-docker-compose up -d
+docker compose up -d
 ```
 
 ### ngrok Not Working
 
 ```bash
 # Check ngrok logs
-docker-compose logs ngrok
+docker compose logs ngrok
 
 # Restart ngrok
-docker-compose restart ngrok
+docker compose restart ngrok
 
 # Check web interface
 curl http://localhost:4040/api/tunnels
@@ -306,24 +306,24 @@ curl http://localhost:4040/api/tunnels
 ### Rebuild Without Cache
 
 ```bash
-docker-compose build --no-cache
-docker-compose up -d --force-recreate
+docker compose build --no-cache
+docker compose up -d --force-recreate
 ```
 
 ### Reset Everything
 
 ```bash
 # Stop and remove containers, networks
-docker-compose down
+docker compose down
 
 # Remove volumes (WARNING: deletes all data!)
-docker-compose down -v
+docker compose down -v
 
 # Remove images
-docker-compose down --rmi all
+docker compose down --rmi all
 
 # Start fresh
-docker-compose up -d
+docker compose up -d
 ```
 
 ## Advanced Usage
@@ -344,10 +344,10 @@ ENV CUSTOM_VAR=value
 Run multiple instances on different ports:
 ```bash
 # Instance 1
-PORT=3000 docker-compose up -d
+PORT=3000 docker compose up -d
 
 # Instance 2
-PORT=3001 docker-compose -p vapid-demo-2 up -d
+PORT=3001 docker compose -p vapid-demo-2 up -d
 ```
 
 ### Development Mode
@@ -388,7 +388,7 @@ services:
 1. **Don't expose database volume** to host in production
 2. **Use secrets** for sensitive data (not environment variables)
 3. **Run as non-root** (already configured)
-4. **Keep images updated**: `docker-compose pull && docker-compose up -d`
+4. **Keep images updated**: `docker compose pull && docker compose up -d`
 5. **Use specific image tags** instead of `latest`
 6. **Scan for vulnerabilities**: `docker scan vapid-demo`
 
@@ -425,24 +425,24 @@ services:
 
 ```bash
 # Container shell access
-docker-compose exec vapid-demo sh
+docker compose exec vapid-demo sh
 
 # Database shell
-docker-compose exec vapid-demo sqlite3 /app/db/vapid_demo.db
+docker compose exec vapid-demo sqlite3 /app/db/vapid_demo.db
 
 # Check resource usage
 docker stats vapid-demo
 
 # View container details
-docker-compose ps
+docker compose ps
 docker inspect vapid-demo
 
 # Export logs
-docker-compose logs --no-color > logs.txt
+docker compose logs --no-color > logs.txt
 
 # Update and restart
-docker-compose pull
-docker-compose up -d
+docker compose pull
+docker compose up -d
 ```
 
 ## Integration with CI/CD
@@ -464,12 +464,12 @@ jobs:
 
       - name: Build and push
         run: |
-          docker-compose build
-          docker-compose push
+          docker compose build
+          docker compose push
 
       - name: Deploy
         run: |
-          ssh user@server "cd /app && docker-compose pull && docker-compose up -d"
+          ssh user@server "cd /app && docker compose pull && docker compose up -d"
 ```
 
 ## Support

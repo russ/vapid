@@ -68,8 +68,6 @@ module Vapid
       ::JWT.encode(claims, private_key.private_key_pem, ::JWT::Algorithm::ES256)
     rescue ex : ::JWT::Error
       raise JWTError.new("Failed to encode JWT: #{ex.message}")
-    rescue ex
-      raise JWTError.new("Unexpected error encoding JWT: #{ex.message}")
     end
 
     # Decodes and verifies a VAPID JWT token (for testing/validation)

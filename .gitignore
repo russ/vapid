@@ -1,9 +1,26 @@
 /docs/
 /lib/
 /bin/
-/.shards/
 *.dwarf
 
 # Libraries don't need dependency lock
 # Dependencies will be locked in applications that use them
 /shard.lock
+
+# Temporary and backup files
+*.tmp
+*.bak
+*.swp
+*~
+.DS_Store
+*.log
+
+# IDE and editor files
+.vscode/
+.idea/
+*.sublime-*
+
+demo/.env
+demo/lib
+demo/bin
+demo/shard.lock

@@ -66,7 +66,7 @@ module VapidDemo
         )
 
         # If no rows were updated, insert new subscription
-        if db.exec("SELECT changes()").scalar.as(Int64) == 0
+        if db.scalar("SELECT changes()").as(Int64) == 0
           db.exec(
             "INSERT INTO subscriptions (user_id, endpoint, p256dh_key, auth_key) VALUES (?, ?, ?, ?)",
             user_id, endpoint, p256dh_key, auth_key
@@ -89,11 +89,11 @@ module VapidDemo
           endpoint
         ) do |rs|
           Subscription.new(
+            id: rs.read(Int64),
             user_id: rs.read(String),
             endpoint: rs.read(String),
             p256dh_key: rs.read(String),
             auth_key: rs.read(String),
-            id: rs.read(Int64),
             created_at: rs.read(String),
             updated_at: rs.read(String)
           )
@@ -114,11 +114,11 @@ module VapidDemo
         ) do |rs|
           rs.each do
             subscriptions << Subscription.new(
+              id: rs.read(Int64),
               user_id: rs.read(String),
               endpoint: rs.read(String),
               p256dh_key: rs.read(String),
               auth_key: rs.read(String),
-              id: rs.read(Int64),
               created_at: rs.read(String),
               updated_at: rs.read(String)
             )
@@ -141,11 +141,11 @@ module VapidDemo
         ) do |rs|
           rs.each do
             subscriptions << Subscription.new(
+              id: rs.read(Int64),
               user_id: rs.read(String),
               endpoint: rs.read(String),
               p256dh_key: rs.read(String),
               auth_key: rs.read(String),
-              id: rs.read(Int64),
               created_at: rs.read(String),
               updated_at: rs.read(String)
             )
@@ -163,7 +163,7 @@ module VapidDemo
 
       begin
         db.exec("DELETE FROM subscriptions WHERE endpoint = ?", endpoint)
-        db.exec("SELECT changes()").scalar.as(Int64) > 0
+        db.scalar("SELECT changes()").as(Int64) > 0
       ensure
         db.close
       end

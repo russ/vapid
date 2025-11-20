@@ -47,6 +47,8 @@ module Vapid
     # - `subject`: Contact information (mailto: or https: URL)
     # - `private_key`: KeyPair for VAPID authentication
     # - `payload`: The notification payload (JSON string or nil for trigger notification)
+    # - `user_public_key`: The subscriber's p256dh key (base64url, required if payload provided)
+    # - `user_auth`: The subscriber's auth secret (base64url, required if payload provided)
     # - `ttl`: Time To Live in seconds (default: 28 days)
     # - `urgency`: Urgency level: very-low, low, normal, or high (default: normal)
     # - `topic`: Topic for message replacement
@@ -58,6 +60,8 @@ module Vapid
       subject : String? = nil,
       private_key : KeyPair? = nil,
       payload : String? = nil,
+      user_public_key : String? = nil,
+      user_auth : String? = nil,
       ttl : Int32 = DEFAULT_TTL,
       urgency : String = DEFAULT_URGENCY,
       topic : String? = nil,
@@ -65,6 +69,11 @@ module Vapid
     ) : HTTP::Client::Response
       # Validate parameters
       validate_urgency!(urgency)
+
+      # Validate encryption params if payload provided
+      if payload && (!user_public_key || !user_auth)
+        raise ValidationError.new("user_public_key and user_auth required when sending payload")
+      end
 
       # Parse endpoint to get URI
       uri = URI.parse(endpoint)
@@ -88,11 +97,23 @@ module Vapid
                         raise ValidationError.new("Must provide either headers or (private_key and subject)")
                       end
 
+      # Encrypt payload if provided
+      encrypted_payload = nil
+      crypto_key = nil
+      encryption = nil
+
+      if payload && user_public_key && user_auth
+        result = Encryption.encrypt(payload, user_public_key, user_auth)
+        encrypted_payload = String.new(result[:encrypted])
+        crypto_key = result[:server_public_key]
+        encryption = result[:salt]
+      end
+
       # Build HTTP headers
-      http_headers = build_headers(vapid_headers, ttl, urgency, topic, payload)
+      http_headers = build_headers(vapid_headers, ttl, urgency, topic, encrypted_payload, crypto_key, encryption)
 
       # Send the request
-      execute_request(uri, http_headers, payload)
+      execute_request(uri, http_headers, encrypted_payload)
     end
 
     # Extracts the audience (origin) from a push endpoint URL
@@ -121,7 +142,9 @@ module Vapid
       ttl : Int32,
       urgency : String,
       topic : String?,
-      payload : String?
+      payload : String?,
+      crypto_key : String?,
+      encryption : String?
     ) : HTTP::Headers
       headers = vapid_headers.to_http_headers
 
@@ -137,6 +160,9 @@ module Vapid
         headers["Content-Type"] = "application/octet-stream"
         headers["Content-Length"] = payload.bytesize.to_s
         headers["Content-Encoding"] = "aes128gcm"
+
+        # For aes128gcm, salt and public key are embedded in the payload
+        # No separate Crypto-Key or Encryption headers needed
       else
         headers["Content-Length"] = "0"
       end
@@ -163,8 +189,12 @@ module Vapid
 
       # Check for error responses
       unless response.success?
+        error_msg = "Push request failed with status #{response.status_code}"
+        if !response.body.empty?
+          error_msg += " - Response: #{response.body}"
+        end
         raise PushError.new(
-          "Push request failed with status #{response.status_code}",
+          error_msg,
           status_code: response.status_code.to_i,
           response_body: response.body
         )

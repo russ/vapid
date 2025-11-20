@@ -1,69 +1,45 @@
-# Multi-stage Dockerfile for VAPID Demo Application
+# Single-stage Dockerfile for VAPID Demo Application
+# Using Ubuntu base for better OpenSSL compatibility
 
-# Stage 1: Build
-FROM crystallang/crystal:1.16.3-alpine AS builder
+FROM crystallang/crystal:1.16.3
 
-# Install build dependencies
-RUN apk add --no-cache \
-    yaml-static \
-    sqlite-static \
-    sqlite-dev \
-    openssl-dev \
-    openssl-libs-static \
-    pcre-dev \
-    gc-dev \
-    libevent-static
+# Install runtime dependencies
+RUN apt-get update && apt-get install -y \
+    libsqlite3-dev \
+    libssl-dev \
+    libpcre3-dev \
+    libevent-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 # Set working directory
 WORKDIR /app
 
-# Copy shard files
-COPY shard.yml shard.lock* ./
+# Copy library shard files first (demo depends on them)
+COPY shard.yml ../
+COPY src ../src
+
+# Copy demo shard files
+COPY demo/shard.yml demo/shard.lock* ./
 
 # Install dependencies
-RUN shards install --production
+RUN shards install
 
 # Copy application source
-COPY src ./src
-COPY ../src ../src
-COPY ../shard.yml ../
+COPY demo/src ./src
 
 # Build the application
 RUN crystal build src/server.cr \
     --release \
-    --static \
-    --no-debug \
     -o vapid-demo
 
-# Stage 2: Runtime
-FROM alpine:3.19
-
-# Install runtime dependencies
-RUN apk add --no-cache \
-    pcre \
-    gc \
-    libevent \
-    sqlite-libs
-
-# Create app user and group
-RUN addgroup -g 1000 vapid && \
-    adduser -D -u 1000 -G vapid vapid
-
-# Set working directory
-WORKDIR /app
-
-# Copy built binary from builder
-COPY --from=builder /app/vapid-demo .
+# No separate runtime stage - use same Crystal image
+# This avoids library compatibility issues
 
 # Copy public files
-COPY public ./public
+COPY demo/public ./public
 
 # Create directories for data
-RUN mkdir -p db && \
-    chown -R vapid:vapid /app
-
-# Switch to non-root user
-USER vapid
+RUN mkdir -p db
 
 # Expose port
 EXPOSE 3000

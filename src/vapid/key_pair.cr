@@ -27,25 +27,16 @@ module Vapid
     def initialize(@ec_key : OpenSSL::PKey::EC)
     end
 
-    # Generates a new ES256 key pair using the prime256v1 (P-256) curve
+    # Generates a new ES256 key pair using the P-256 curve
     #
     # ```
     # key_pair = Vapid::KeyPair.generate
     # ```
     def self.generate : KeyPair
-      # Try different curve names that OpenSSL might recognize for P-256
-      curve_names = ["secp256r1", "prime256v1", "P-256"]
-
-      curve_names.each do |curve_name|
-        begin
-          ec_key = OpenSSL::PKey::EC.generate(curve_name)
-          return new(ec_key)
-        rescue
-          # Try next curve name
-        end
-      end
-
-      raise CryptoError.new("Failed to generate P-256 key pair. None of the curve names worked: #{curve_names.join(", ")}")
+      ec_key = OpenSSL::PKey::EC.generate("P-256")
+      new(ec_key)
+    rescue ex : OpenSSL::Error
+      raise CryptoError.new("Failed to generate EC key: #{ex.message}")
     end
 
     # Loads a KeyPair from a PEM-encoded private key string
@@ -63,7 +54,6 @@ module Vapid
 
     # Loads a KeyPair from a DER-encoded private key
     def self.from_der(der : Bytes) : KeyPair
-      # Convert DER bytes to string and load
       ec_key = OpenSSL::PKey::EC.new(String.new(der))
       new(ec_key)
     rescue ex : OpenSSL::Error
@@ -92,25 +82,9 @@ module Vapid
     # Returns the raw public key bytes in uncompressed format (65 bytes)
     # Format: 0x04 || X || Y where X and Y are 32-byte coordinates
     def public_key_bytes : Bytes
-      # Use LibCrypto to convert EC point to uncompressed format bytes
-      ec_key_ptr = @ec_key.to_unsafe
-      group = LibCrypto.ec_key_get0_group(ec_key_ptr)
-      point = LibCrypto.ec_key_get0_public_key(ec_key_ptr)
-
-      # Get the size needed for the uncompressed point
-      size = LibCrypto.ec_point_point2oct(group, point, LibCrypto::PointConversionForm::UNCOMPRESSED, nil, 0, nil)
-      raise CryptoError.new("Failed to get public key size") if size == 0
-
-      # Allocate buffer and get the actual bytes
-      buffer = Bytes.new(size)
-      result = LibCrypto.ec_point_point2oct(group, point, LibCrypto::PointConversionForm::UNCOMPRESSED, buffer, size, nil)
-      raise CryptoError.new("Failed to convert public key to bytes") if result == 0
-
-      buffer
+      @ec_key.public_key.public_key_bytes
     rescue ex : OpenSSL::Error
-      raise CryptoError.new("Failed to export public key bytes: #{ex.message}")
-    rescue ex
-      raise CryptoError.new("Failed to export public key bytes: #{ex.message}")
+      raise CryptoError.new("Failed to extract public key bytes: #{ex.message}")
     end
 
     # Returns the public key in URL-safe Base64 format (without padding)

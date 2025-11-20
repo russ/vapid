@@ -22,7 +22,7 @@ Add this to your application's `shard.yml`:
 ```yaml
 dependencies:
   vapid:
-    github: your-github-user/vapid-crystal
+    github: russ/vapid-crystal
     version: ~> 0.1.0
 ```
 
@@ -449,10 +449,25 @@ MIT License - see [LICENSE](LICENSE) file for details.
 
 - [Russ Smith](https://github.com/your-github-user) - creator and maintainer
 
+## Technical Notes
+
+### Dependencies
+
+This library requires `openssl_ext` version 2.8.2 or later, which includes a critical fix for EC_GROUP preservation when loading elliptic curve keys from PEM format. This ensures reliable operation across all platforms including Docker, Alpine Linux, and musl-based systems.
+
+### Platform Support
+
+✅ **All Platforms Supported:**
+- Linux (glibc and musl)
+- Docker containers (Ubuntu, Alpine)
+- macOS
+- OpenSSL 1.1.x and 3.x
+
 ## Acknowledgments
 
 - Built on Crystal's excellent OpenSSL bindings
 - Uses [crystal-community/jwt](https://github.com/crystal-community/jwt) for JWT support
+- Uses [spider-gazelle/openssl_ext](https://github.com/spider-gazelle/openssl_ext) for extended OpenSSL functionality
 - Implements VAPID specification from IETF RFC 8292
 
 ---

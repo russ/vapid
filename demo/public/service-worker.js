@@ -4,7 +4,8 @@ console.log('Service Worker loaded');
 
 // Handle push events
 self.addEventListener('push', event => {
-    console.log('Push event received:', event);
+    console.log('[SW] Push event received:', event);
+    console.log('[SW] Push event has data:', !!event.data);
 
     let data = {
         title: 'Push Notification',
@@ -19,7 +20,7 @@ self.addEventListener('push', event => {
     if (event.data) {
         try {
             const payload = event.data.json();
-            console.log('Push payload:', payload);
+            console.log('[SW] Push payload parsed:', payload);
 
             if (payload.notification) {
                 data = {
@@ -29,10 +30,14 @@ self.addEventListener('push', event => {
                     badge: payload.notification.badge || data.badge,
                     data: payload.notification.data || data.data
                 };
+                console.log('[SW] Using notification data:', data);
             }
         } catch (error) {
-            console.error('Error parsing push data:', error);
+            console.error('[SW] Error parsing push data:', error);
+            console.error('[SW] Raw data text:', event.data.text());
         }
+    } else {
+        console.log('[SW] No data in push event, using defaults');
     }
 
     const options = {
@@ -45,8 +50,17 @@ self.addEventListener('push', event => {
         requireInteraction: false
     };
 
+    console.log('[SW] Showing notification with title:', data.title);
+    console.log('[SW] Notification options:', options);
+
     event.waitUntil(
         self.registration.showNotification(data.title, options)
+            .then(() => {
+                console.log('[SW] ✓ Notification shown successfully!');
+            })
+            .catch(error => {
+                console.error('[SW] ✗ Failed to show notification:', error);
+            })
     );
 });
 

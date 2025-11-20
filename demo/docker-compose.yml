@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # Main VAPID demo application
   vapid-demo:
@@ -24,25 +22,20 @@ services:
       # Logging
       - LOG_LEVEL=info
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
     networks:
       - vapid-network
 
-  # Optional: ngrok for HTTPS tunneling (great for development/testing)
+  # Optional: ngrok for HTTPS tunneling (required for iOS push notifications)
+  # Get your free auth token at https://dashboard.ngrok.com/get-started/your-authtoken
   ngrok:
     image: ngrok/ngrok:latest
     container_name: vapid-ngrok
     command: http vapid-demo:3000
     ports:
       - "4040:4040"  # ngrok web interface
+    # REQUIRED: Add your ngrok auth token (sign up free at https://ngrok.com)
     environment:
-      # Optional: Add your ngrok auth token for custom domains
-      # - NGROK_AUTHTOKEN=your_auth_token_here
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}  # Set this in your .env file or export it
     depends_on:
       - vapid-demo
     networks:

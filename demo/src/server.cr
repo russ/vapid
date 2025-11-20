@@ -1,6 +1,6 @@
 require "kemal"
 require "json"
-require "../src/vapid"
+require "vapid"
 require "./database"
 
 module VapidDemo
@@ -73,9 +73,9 @@ module VapidDemo
           sub = Subscription.create(user_id, endpoint, p256dh, auth)
 
           {
-            success: true,
-            message: "Subscription saved successfully",
-            subscription_id: sub.id
+            success:         true,
+            message:         "Subscription saved successfully",
+            subscription_id: sub.id,
           }.to_json
         rescue ex
           env.response.status_code = 400
@@ -95,7 +95,7 @@ module VapidDemo
 
           {
             success: deleted,
-            message: deleted ? "Subscription removed" : "Subscription not found"
+            message: deleted ? "Subscription removed" : "Subscription not found",
           }.to_json
         rescue ex
           env.response.status_code = 400
@@ -109,17 +109,17 @@ module VapidDemo
 
         subscriptions = Subscription.all.map do |sub|
           {
-            id: sub.id,
-            user_id: sub.user_id,
-            endpoint: sub.endpoint,
-            created_at: sub.created_at
+            id:         sub.id,
+            user_id:    sub.user_id,
+            endpoint:   sub.endpoint,
+            created_at: sub.created_at,
           }
         end
 
         {
-          success: true,
-          count: subscriptions.size,
-          subscriptions: subscriptions
+          success:       true,
+          count:         subscriptions.size,
+          subscriptions: subscriptions,
         }.to_json
       end
 
@@ -137,10 +137,10 @@ module VapidDemo
 
           # Get subscriptions for user(s)
           subscriptions = if user_id
-            Subscription.find_by_user_id(user_id)
-          else
-            Subscription.all
-          end
+                            Subscription.find_by_user_id(user_id)
+                          else
+                            Subscription.all
+                          end
 
           if subscriptions.empty?
             env.response.status_code = 404
@@ -151,17 +151,17 @@ module VapidDemo
           payload = {
             notification: {
               title: title,
-              body: message,
-              icon: icon,
-              data: {
-                url: url
-              }
-            }
+              body:  message,
+              icon:  icon,
+              data:  {
+                url: url,
+              },
+            },
           }.to_json
 
           # Send to all user's subscriptions
           client = Vapid::Client.new
-          results = [] of Hash(String, String | Int32 | Bool)
+          results = [] of Hash(String, String | Int32 | Bool | Nil)
           failed = 0
           succeeded = 0
 
@@ -169,9 +169,11 @@ module VapidDemo
             begin
               response = client.send_notification(
                 endpoint: sub.endpoint,
-                subject: "mailto:admin@vapid-demo.local",
+                subject: "mailto:admin@example.com",
                 private_key: vapid_keys,
                 payload: payload,
+                user_public_key: sub.p256dh_key,
+                user_auth: sub.auth_key,
                 ttl: 86400,
                 urgency: "normal"
               )
@@ -179,16 +181,17 @@ module VapidDemo
               succeeded += 1
               results << {
                 "endpoint" => sub.endpoint,
-                "status" => response.status_code,
-                "success" => true
+                "status"   => response.status_code,
+                "success"  => true,
+                "error"    => nil,
               }
             rescue ex : Vapid::PushError
               failed += 1
               results << {
                 "endpoint" => sub.endpoint,
-                "status" => ex.status_code || 0,
-                "error" => ex.message,
-                "success" => false
+                "status"   => ex.status_code || 0,
+                "error"    => ex.message,
+                "success"  => false,
               }
 
               # Remove expired/invalid subscriptions
@@ -199,18 +202,19 @@ module VapidDemo
               failed += 1
               results << {
                 "endpoint" => sub.endpoint,
-                "error" => ex.message,
-                "success" => false
+                "status"   => 0,
+                "error"    => ex.message,
+                "success"  => false,
               }
             end
           end
 
           {
-            success: succeeded > 0,
-            total: subscriptions.size,
+            success:   succeeded > 0,
+            total:     subscriptions.size,
             succeeded: succeeded,
-            failed: failed,
-            results: results
+            failed:    failed,
+            results:   results,
           }.to_json
         rescue ex
           env.response.status_code = 400
@@ -238,14 +242,14 @@ module VapidDemo
           payload = {
             notification: {
               title: "Test Notification",
-              body: "If you see this, push notifications are working! 🎉",
-              icon: "/icon.png",
+              body:  "If you see this, push notifications are working! 🎉",
+              icon:  "/icon.png",
               badge: "/badge.png",
-              data: {
-                url: "/",
-                test: true
-              }
-            }
+              data:  {
+                url:  "/",
+                test: true,
+              },
+            },
           }.to_json
 
           client = Vapid::Client.new
@@ -256,9 +260,11 @@ module VapidDemo
             begin
               client.send_notification(
                 endpoint: sub.endpoint,
-                subject: "mailto:admin@vapid-demo.local",
+                subject: "mailto:admin@example.com",
                 private_key: vapid_keys,
                 payload: payload,
+                user_public_key: sub.p256dh_key,
+                user_auth: sub.auth_key,
                 ttl: 3600
               )
               succeeded += 1
@@ -275,8 +281,8 @@ module VapidDemo
 
           {
             success: succeeded > 0,
-            sent: succeeded,
-            failed: failed
+            sent:    succeeded,
+            failed:  failed,
           }.to_json
         rescue ex
           env.response.status_code = 400
@@ -287,8 +293,8 @@ module VapidDemo
       # Health check
       get "/api/health" do
         {
-          status: "ok",
-          subscriptions: Subscription.count
+          status:        "ok",
+          subscriptions: Subscription.count,
         }.to_json
       end
 
@@ -297,7 +303,8 @@ module VapidDemo
       puts "="*60
       puts "📍 Local: http://localhost:3000"
       puts "📍 Admin: http://localhost:3000/admin.html"
-      puts "📊 Total Subscriptions: #{Subscription.count}"
+      # Temporarily commented out to debug segfault
+      # puts "📊 Total Subscriptions: #{Subscription.count}"
       puts "="*60
       puts "\n💡 To use with ngrok:"
       puts "   ngrok http 3000"

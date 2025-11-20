@@ -9,6 +9,7 @@ require "./vapid/errors"
 require "./vapid/key_pair"
 require "./vapid/jwt"
 require "./vapid/request_headers"
+require "./vapid/encryption"
 require "./vapid/client"
 
 # VAPID (Voluntary Application Server Identification) protocol implementation

@@ -33,6 +33,11 @@ describe Vapid::Client do
       endpoint = test_endpoint
       subject = test_subject
 
+      # Generate test user keys for encryption
+      user_key = Vapid::KeyPair.generate
+      user_public_key = user_key.public_key_base64
+      user_auth = Base64.urlsafe_encode(Random::Secure.random_bytes(16), padding: false)
+
       WebMock.stub(:post, endpoint).to_return(status: 201, body: "")
 
       client = Vapid::Client.new
@@ -40,7 +45,9 @@ describe Vapid::Client do
         endpoint: endpoint,
         subject: subject,
         private_key: key_pair,
-        payload: {"title" => "Test"}.to_json
+        payload: {"title" => "Test"}.to_json,
+        user_public_key: user_public_key,
+        user_auth: user_auth
       )
 
       response.status_code.should eq(201)

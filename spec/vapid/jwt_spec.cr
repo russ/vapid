@@ -112,7 +112,7 @@ describe Vapid::JWT do
       )
 
       payload = Vapid::JWT.decode(token, key_pair)
-      payload.should be_a(Hash(String, JSON::Any))
+      payload.should be_a(JSON::Any)
     end
 
     it "raises JWTError for invalid signature" do

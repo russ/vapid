@@ -13,6 +13,9 @@ crystal: '>= 1.16.3'
 license: MIT
 
 dependencies:
+  openssl_ext:
+    github: spider-gazelle/openssl_ext
+    version: ~> 2.8.2
   jwt:
     github: crystal-community/jwt
     version: ~> 1.6.0

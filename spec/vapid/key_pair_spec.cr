@@ -194,5 +194,4 @@ describe Vapid::KeyPair do
       ).should be_true
     end
   end
-
 end

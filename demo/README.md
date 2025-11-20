@@ -24,16 +24,23 @@ A complete, production-ready demo application showcasing web push notifications 
 # Navigate to demo directory
 cd demo
 
-# Start everything (app + ngrok for HTTPS)
-./docker-run.sh start
+# Set up your ngrok auth token (required for HTTPS)
+# Get your free token at: https://dashboard.ngrok.com/get-started/your-authtoken
+export NGROK_AUTHTOKEN=your_token_here
 
-# Or use docker-compose directly
+# Or create a .env file:
+cp .env.example .env
+# Then edit .env and add your token
+
+# Start with docker compose
 docker-compose up -d
 ```
 
-That's it! Your app is running with HTTPS at the ngrok URL shown in the logs.
+That's it!
 
 👉 **See [DOCKER.md](DOCKER.md) for complete Docker documentation**
+
+**Note**: The ngrok auth token is required because iOS push notifications need HTTPS. Sign up for free at [ngrok.com](https://ngrok.com).
 
 ### Option 2: Native Crystal
 
@@ -88,7 +95,7 @@ Push notifications require HTTPS in production. Use ngrok for local testing:
 
 ### For End Users
 
-1. **Open the demo page** (`/` or `index.html`)
+1. **Open the demo page** at `/index.html`
 
 2. **Enter a User ID** (e.g., `user123`)
    - This can be any identifier (username, email, UUID, etc.)
@@ -103,7 +110,7 @@ Push notifications require HTTPS in production. Use ngrok for local testing:
 
 ### For Administrators
 
-1. **Open the admin dashboard** (`/admin.html`)
+1. **Open the admin dashboard** at `/admin.html`
 
 2. **View active subscriptions**
    - See all users subscribed to notifications
