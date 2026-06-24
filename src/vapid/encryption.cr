@@ -3,11 +3,8 @@ require "openssl_ext"
 require "base64"
 require "digest/sha256"
 
-# Additional LibCrypto bindings for ECDH and AES-GCM
+# Additional LibCrypto bindings for AES-GCM
 lib LibCrypto
-  fun ecdh_compute_key = ECDH_compute_key(out : UInt8*, outlen : LibC::SizeT, pub_key : Void*, ecdh : Void*, kdf : Void*) : LibC::Int
-  fun ec_group_get_degree = EC_GROUP_get_degree(group : Void*) : LibC::Int
-
   # EVP cipher functions
   fun evp_cipher_ctx_new = EVP_CIPHER_CTX_new : Void*
   fun evp_cipher_ctx_free = EVP_CIPHER_CTX_free(ctx : Void*)
